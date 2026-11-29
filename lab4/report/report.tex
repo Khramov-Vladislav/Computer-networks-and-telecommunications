@@ -1,0 +1,266 @@
+\documentclass[a4paper,14pt]{extarticle}
+\usepackage{cmap}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{indentfirst,setspace}
+\usepackage{booktabs,tabularx}
+\usepackage{caption,listings,titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\setstretch{1.2}
+\setlength{\parindent}{1.25cm}
+\setlength{\emergencystretch}{1em}
+\pagestyle{plain}
+\titleformat{\section}{\normalfont\Large}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large}{\thesubsection}{1em}{}
+\newcommand{\unnumberedsection}[1]{%
+  \section*{#1}\phantomsection\addcontentsline{toc}{section}{#1}%
+}
+\captionsetup{font=normalsize}
+\captionsetup[table]{position=top}
+\renewcommand{\lstlistingname}{Листинг}
+\lstset{%
+  basicstyle=\ttfamily\footnotesize,
+  numbers=left,
+  numberstyle=\tiny\color{black!60},
+  numbersep=0.6em,
+  xleftmargin=1.35em,
+  frame=single,
+  rulecolor=\color{black!35},
+  captionpos=b,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  showstringspaces=false
+}
+\hypersetup{%
+  pdftitle={Отчёт по лабораторной работе № 4. Dead Letter Exchange в RabbitMQ},
+  pdfauthor={Храмов В. Д.}
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+    {\large
+      МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\
+      РОССИЙСКОЙ ФЕДЕРАЦИИ\par}
+    «Санкт-Петербургский политехнический университет Петра Великого»\\
+    Институт компьютерных наук и кибербезопасности\\
+    Высшая школа технологий искусственного интеллекта\\
+    Направление 02.03.01 «Математика и компьютерные науки»
+
+    \vspace{3.8cm}
+    Отчёт о выполнении лабораторной работы №~4\\
+    По дисциплине «Сети ЭВМ и телекоммуникации компьютерных сетей»\\
+    На тему «Dead Letter Exchange в RabbitMQ»\\
+    Вариант 22
+  \end{center}
+
+  \vspace{3.1cm}
+  \noindent Выполнил студент\\
+  группы 5130201/40101\hfill
+  \underline{\hspace{3cm}}\enspace{}Храмов В.\,Д.\par
+
+  \vspace{0.95cm}
+  \noindent Принял к.\,т.\,н.\hfill
+  \underline{\hspace{3cm}}\enspace{}Мулюха В.\,А.\par
+
+  \vspace{1cm}
+  \begin{flushright}
+    «\underline{\hspace{0.9cm}}» \underline{\hspace{3cm}} 2026 г.
+  \end{flushright}
+
+  \vfill
+  \begin{center}
+    Санкт-Петербург\\2026
+  \end{center}
+\end{titlepage}
+
+\setcounter{page}{2}
+\tableofcontents
+
+\unnumberedsection{Введение}
+
+Цель работы~--- изучить перенаправление сообщений в RabbitMQ при
+истечении времени жизни и отказе получателя от обработки. В варианте~22
+требуется развернуть брокер и клиентские процессы в Docker, настроить
+Dead Letter Exchange (DLX), а также реализовать анализатор, принимающий
+решение о повторной отправке. Для эксперимента выбрано правило, по которому
+сообщение с чётным идентификатором возвращается в основную очередь один раз.
+
+\clearpage
+\section{Теоретические сведения}
+
+В RabbitMQ обменник (\emph{exchange}) маршрутизирует опубликованное
+сообщение по ключу маршрутизации и настроенным привязкам. Очередь хранит
+сообщения до их выдачи потребителю. При прямой маршрутизации обменник
+типа \texttt{direct} передаёт сообщение в очереди, для которых ключ
+привязки совпал с ключом маршрутизации~\cite{lecture,dlx}.
+
+TTL (\emph{Time to Live}) задаёт допустимое время нахождения сообщения
+в очереди. Если TTL сообщений задан на уровне очереди и на уровне
+отдельного сообщения, применяется меньшее из двух значений. Когда TTL
+истекает или потребитель отправляет
+\texttt{basic.nack} с \texttt{requeue=false}, брокер публикует сообщение
+в настроенный DLX\@. В заголовок \texttt{x-death} брокер добавляет сведения
+об исходной очереди и причине перенаправления. В работе наблюдаются
+значения \texttt{expired} и \texttt{rejected}~\cite{dlx,ttl}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    x=1cm,y=1cm,
+    block/.style={draw,minimum width=28mm,minimum height=10mm,
+      align=center,font=\small},
+    edge/.style={-{Stealth[length=2.3mm]},thick},
+    note/.style={font=\footnotesize,align=center}
+  ]
+    \node[block] (sender) at (0,0) {Отправитель};
+    \node[block] (main) at (5.2,0) {\texttt{main}};
+    \node[block] (consumer) at (10.4,0) {Получатель};
+    \node[block] (dlx) at (5.2,-2.1) {DLX};
+    \node[block] (dead) at (5.2,-3.85) {\texttt{dead}};
+    \node[block] (analyzer) at (0,-3.85) {Анализатор};
+    \node[block] (archive) at (0,-5.6) {\texttt{archive}};
+    \draw[edge] (sender) -- node[note,above] {публикация} (main);
+    \draw[edge] (main) -- node[note,above] {выдача} (consumer);
+    \draw[edge] (main) -- node[note,right] {истечение TTL или отказ} (dlx);
+    \draw[edge] (dlx) -- node[note,right] {ключ \texttt{dead}} (dead);
+    \draw[edge] (dead) -- node[note,above] {чтение} (analyzer);
+    \draw[edge] (analyzer.north) -- (0,-1.10) -- node[note,above]
+      {повтор чётных ID} (4.45,-1.10) -- ([xshift=-7.5mm]main.south);
+    \draw[edge] (analyzer) -- node[note,right] {архивирование} (archive);
+  \end{tikzpicture}
+  \caption{Маршруты сообщений в эксперименте}\label{fig:routing}
+\end{figure}
+
+На рис.~\ref{fig:routing} показаны два этапа маршрутизации. Брокер
+переводит сообщение из \texttt{main} через DLX в очередь анализа
+\texttt{dead}. Затем анализатор публикует его в \texttt{main} или
+\texttt{archive} в соответствии с выбранным правилом.
+
+\clearpage
+\section{Реализация}
+
+\subsection{Контейнеры и параметры очередей}
+
+Брокер RabbitMQ~4.2.9 запущен из образа \texttt{rabbitmq:4.2}. Для запуска отправителя,
+получателя и анализатора используется общий образ на базе
+\texttt{python:3.12-slim} с библиотекой Pika~1.3.2. Каждая роль запускается
+отдельной командой в одноразовом контейнере. Клиенты разделяют сетевое
+пространство контейнера брокера и подключаются к \texttt{127.0.0.1:5672}.
+Порты брокера наружу не опубликованы.
+
+Каждый запуск создаёт обменник и три очереди с общим уникальным префиксом.
+В основной классической очереди установлен TTL сообщений
+\texttt{x-message-ttl} = 120\,000~мс. Аргументы \texttt{x-dead-letter-exchange}
+и \texttt{x-dead-letter-routing-key} направляют сообщения в обменник
+\texttt{dlx} с ключом \texttt{dead}. Этим же ключом очередь анализа
+привязана к DLX\@. Для публикации в \texttt{main} и \texttt{archive}
+применяется обменник по умолчанию с именем очереди в качестве ключа.
+
+\subsection{Обработка и повторная отправка}
+
+Получатель использует \texttt{basic.get} с ручными подтверждениями.
+Успешная обработка завершается вызовом \texttt{basic.ack}, а отказ
+воспроизводится вызовом \texttt{basic.nack} с \texttt{requeue=false}.
+Анализатор читает причину из первой записи \texttt{x-death} и возвращает
+сообщение в основную очередь при чётном \texttt{message\_id} и нулевом
+\texttt{retry\_count}. При повторной публикации сохраняются идентификатор,
+тело и метка публикации, счётчик увеличивается до единицы, а короткий TTL
+не переносится. При повторном отказе сообщение помещается в архив.
+
+Анализатор подтверждает чтение из очереди \texttt{dead} после получения
+подтверждения брокера для новой публикации. Установка \texttt{mandatory=true}
+позволяет обнаружить отсутствие маршрута. Публикация и подтверждение
+чтения представляют собой две отдельные операции. Разрыв соединения между
+ними может привести к повтору публикации, поэтому для обработки без
+повторных побочных эффектов требуется дедупликация по идентификатору~\cite{confirms}.
+
+\clearpage
+\section{Эксперимент}
+
+\subsection{Порядок запуска}
+
+Из корня репозитория был запущен сценарий \texttt{sh lab4/demo.sh}.
+После проверки готовности RabbitMQ сценарий собрал клиентский образ и
+создал топологию. В основной очереди сначала были опубликованы сообщения
+01--04 с индивидуальным TTL 1\,000~мс. Чтение основной очереди было начато
+после того, как все четыре сообщения появились в очереди анализа.
+
+Вторая публикация содержала сообщения 05--09. Для 05--07 был задан
+временный отказ, для 08~--- постоянный, а для 09~--- успешная обработка.
+Сценарий последовательно запускал получателя и анализатор и проверял
+число готовых сообщений в каждой очереди с помощью пассивного объявления
+\texttt{queue.declare}. После эксперимента брокер можно остановить
+командой \texttt{docker compose -f lab4/compose.yaml stop}.
+
+\subsection{Результаты}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Состояние очередей после завершения этапов}\label{tab:states}
+  \small
+  \begin{tabularx}{\linewidth}{@{}Xccc@{}}
+    \toprule
+    Этап & \texttt{main} & \texttt{dead} & \texttt{archive} \\
+    \midrule
+    Истёк TTL сообщений 01--04 & 0 & 4 & 0 \\
+    Опубликованы сообщения 05--09 & 5 & 4 & 0 \\
+    Получатель обработал 05--09 & 0 & 8 & 0 \\
+    Анализатор обработал первую группу & 4 & 0 & 4 \\
+    Получатель обработал повторы & 0 & 1 & 4 \\
+    Анализатор обработал повторный отказ & 0 & 0 & 5 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+В листинге~\ref{lst:run} приведён журнал запуска. После первого чтения
+основной очереди в \texttt{dead} накопилось восемь сообщений
+(табл.~\ref{tab:states}). Для 01--04 брокер указал причину
+\texttt{expired}, для 05--08~--- \texttt{rejected}. Анализатор вернул
+02, 04, 06 и 08. Из них 02, 04 и 06 были подтверждены, а 08 было повторно
+отклонено и помещено в архив. Итоговое распределение девяти уникальных
+сообщений~--- четыре подтверждены получателем, пять помещены в архив.
+
+\clearpage
+\unnumberedsection{Заключение}
+
+В Docker была развёрнута схема обработки недоставленных сообщений
+RabbitMQ\@. Эксперимент показал, что сообщения с истёкшим TTL и сообщения,
+отклонённые с \texttt{requeue=false}, поступают в одну очередь анализа
+с разными значениями причины в \texttt{x-death}. Четыре сообщения были
+повторно переданы получателю, три из них успешно обработаны. Повторный
+отказ сообщения 08 завершился архивированием, что подтвердило
+срабатывание ограничения на число повторов.
+
+Эксперимент проведён на одном узле с классической очередью. При
+отказе брокера на этапе внутренней пересылки через DLX возможна потеря
+сообщения, поскольку классическая очередь выполняет эту пересылку без
+внутренних подтверждений публикации~\cite{dlx}.
+
+\renewcommand{\refname}{Источники}
+\phantomsection%
+\addcontentsline{toc}{section}{Источники}
+\begin{thebibliography}{9}
+  \bibitem{lecture} Лекция №~9 «IPC, RabbitMQ, Kafka», слайды 73--83.
+  \bibitem{dlx} RabbitMQ 4.2. Dead Letter Exchanges.
+    \url{https://www.rabbitmq.com/docs/4.2/dlx}
+  \bibitem{ttl} RabbitMQ 4.2. Time-To-Live and Expiration.
+    \url{https://www.rabbitmq.com/docs/4.2/ttl}
+  \bibitem{confirms} RabbitMQ 4.2. Consumer Acknowledgements and Publisher Confirms.
+    \url{https://www.rabbitmq.com/docs/4.2/confirms}
+\end{thebibliography}
+
+\clearpage
+\unnumberedsection{Приложение. Журнал демонстрации}
+
+\lstinputlisting[caption={Журнал RabbitMQ и клиентских процессов},label={lst:run}]{../results.txt}
+
+\end{document}

@@ -1,0 +1,35 @@
+RabbitMQ 4.2.9
+TOPOLOGY run=lab4-20261129T225618Z-78718 main_ttl_ms=120000 dlx=lab4-20261129T225618Z-78718.dlx
+PUBLISH id=01 case=expires ttl_ms=1000 confirm=ok
+PUBLISH id=02 case=expires ttl_ms=1000 confirm=ok
+PUBLISH id=03 case=expires ttl_ms=1000 confirm=ok
+PUBLISH id=04 case=expires ttl_ms=1000 confirm=ok
+STATE main=0 dead=4 archive=0
+PUBLISH id=05 case=temporary ttl_ms=120000 confirm=ok
+PUBLISH id=06 case=temporary ttl_ms=120000 confirm=ok
+PUBLISH id=07 case=temporary ttl_ms=120000 confirm=ok
+PUBLISH id=08 case=permanent ttl_ms=120000 confirm=ok
+PUBLISH id=09 case=valid ttl_ms=120000 confirm=ok
+STATE main=5 dead=4 archive=0
+CONSUME id=05 attempt=1 NACK requeue=false
+CONSUME id=06 attempt=1 NACK requeue=false
+CONSUME id=07 attempt=1 NACK requeue=false
+CONSUME id=08 attempt=1 NACK requeue=false
+CONSUME id=09 attempt=1 ACK
+STATE main=0 dead=8 archive=0
+ANALYZE id=01 attempt=1 reason=expired action=ARCHIVE confirm=ok
+ANALYZE id=02 attempt=1 reason=expired action=RETRY confirm=ok
+ANALYZE id=03 attempt=1 reason=expired action=ARCHIVE confirm=ok
+ANALYZE id=04 attempt=1 reason=expired action=RETRY confirm=ok
+ANALYZE id=05 attempt=1 reason=rejected action=ARCHIVE confirm=ok
+ANALYZE id=06 attempt=1 reason=rejected action=RETRY confirm=ok
+ANALYZE id=07 attempt=1 reason=rejected action=ARCHIVE confirm=ok
+ANALYZE id=08 attempt=1 reason=rejected action=RETRY confirm=ok
+STATE main=4 dead=0 archive=4
+CONSUME id=02 attempt=2 ACK
+CONSUME id=04 attempt=2 ACK
+CONSUME id=06 attempt=2 ACK
+CONSUME id=08 attempt=2 NACK requeue=false
+STATE main=0 dead=1 archive=4
+ANALYZE id=08 attempt=2 reason=rejected action=ARCHIVE confirm=ok
+STATE main=0 dead=0 archive=5
