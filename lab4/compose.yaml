@@ -1,0 +1,22 @@
+name: lab4-rabbitmq
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.2
+    networks: [lab]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  client:
+    build: .
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    network_mode: service:rabbitmq
+
+networks:
+  lab:
+    internal: true
