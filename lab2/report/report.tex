@@ -3,16 +3,17 @@
 \usepackage[T2A]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[russian]{babel}
-\usepackage[left=30mm,right=15mm,top=20mm,bottom=23mm]{geometry}
+\usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm]{geometry}
 \usepackage{setspace}
 \usepackage{indentfirst}
 \usepackage{amsmath}
-\usepackage{booktabs,tabularx}
-\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{titlesec}
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{caption}
-\usepackage[hidelinks,unicode]{hyperref}
+\usepackage[unicode,colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 
 \onehalfspacing
 \setlength{\parindent}{1.25cm}
@@ -20,22 +21,27 @@
 \setlength{\headheight}{0pt}
 \brokenpenalty=10000
 \pagestyle{plain}
-\captionsetup{font=small,labelsep=endash}
+\raggedbottom
+\titleformat{\section}{\normalfont\Large}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize}{\thesubsubsection}{1em}{}
+\captionsetup{labelsep=colon}
 \captionsetup[table]{position=top}
 \renewcommand{\lstlistingname}{Листинг}
 \lstset{
-  basicstyle=\ttfamily\small,
+  basicstyle=\footnotesize\ttfamily,
   numbers=left,
-  numberstyle=\ttfamily\scriptsize\color{black!55},
+  numberstyle=\tiny\color{gray},
   xleftmargin=1.4em,
-  numbersep=0.7em,
+  numbersep=6pt,
+  backgroundcolor=\color{gray!5},
   columns=fullflexible,
   keepspaces=true,
   breaklines=true,
   showstringspaces=false,
   captionpos=b,
   frame=single,
-  rulecolor=\color{black!25}
+  rulecolor=\color{gray!30}
 }
 \hypersetup{
   pdftitle={Лабораторная работа № 2. Захват и анализ сетевого трафика},
@@ -48,32 +54,32 @@
 \begin{titlepage}
   \thispagestyle{empty}
   \begin{center}
-    \begin{singlespace}
-      МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\
-      РОССИЙСКОЙ ФЕДЕРАЦИИ\par\medskip
-      Санкт-Петербургский политехнический университет Петра Великого\par\medskip
-      Институт компьютерных наук и кибербезопасности\\
-      Высшая школа технологий искусственного интеллекта\\
-      Направление 02.03.01 «Математика и компьютерные науки»
-    \end{singlespace}
+    \large
+    МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\
+    РОССИЙСКОЙ ФЕДЕРАЦИИ\\
+    \normalsize
+    «Санкт-Петербургский политехнический университет Петра Великого»\\
+    Институт компьютерных наук и кибербезопасности\\
+    Высшая школа технологий искусственного интеллекта\\
+    Направление 02.03.01 «Математика и компьютерные науки»
 
-    \vfill
-    {\Large\bfseries Отчёт о выполнении\\лабораторной работы №~2\par}
-    \medskip
-    {\large Захват и анализ сетевого трафика\par}
-    \medskip
-    Дисциплина «Сети ЭВМ и телекоммуникации компьютерных сетей»\par
-    Вариант 22\par
+    \vspace{4cm}
+
+    Отчёт о выполнении лабораторной работы №~2\\
+    По дисциплине «Сети ЭВМ и телекоммуникации компьютерных сетей»\\
+    На тему «Захват и анализ сетевого трафика»\\
+    Вариант 22
   \end{center}
 
-  \vfill
-  \noindent Выполнил студент группы 5130201/40101\hfill
-  \underline{\hspace{2.3cm}}\enspace Храмов В.~Д.\par\medskip
-  \noindent Проверил, к.\,т.\,н.\hfill
-  \underline{\hspace{2.3cm}}\enspace Мулюха В.~А.\par\medskip
-  \begin{flushright}
-    «\underline{\hspace{0.9cm}}» \underline{\hspace{2.6cm}} 2026 г.
-  \end{flushright}
+  \vspace{3cm}
+
+  \noindent
+  \begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{}}
+    Выполнил студент & \\
+    группы 5130201/40101 & \underline{\hspace{3cm}} Храмов В.~Д. \\[1cm]
+    Принял к.\,т.\,н. & \underline{\hspace{3cm}} Мулюха В.~А. \\[1.5cm]
+    & «\underline{\hspace{1cm}}» \underline{\hspace{3cm}} 2026 г. \\
+  \end{tabular*}
 
   \vfill
   \begin{center}
@@ -85,161 +91,258 @@
 \tableofcontents
 \clearpage
 
-\section{Цель и постановка задачи}
+\section*{Введение}
+\phantomsection
+\addcontentsline{toc}{section}{Введение}
 
-Цель работы --- освоить захват трафика и выделить пакеты, вызванные действиями из таблицы~\ref{tab:targets}. По заданию~\cite{assignment} требовалось сохранять как минимум первые 100--120 байт каждого пакета.
+Цель работы --- освоить захват трафика и выделить пакеты, вызванные действиями из таблицы~\ref{tab:targets}. По заданию требовалось сохранять как минимум первые 100--120 байт каждого пакета.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Адреса для варианта 22}
   \label{tab:targets}
-  \begin{tabularx}{\linewidth}{@{}X l@{}}
-    \toprule
+  \begin{tabularx}{\linewidth}{|X|l|}
+    \hline
     Действие & Доменное имя \\
-    \midrule
+    \hline
     Проверка доступности с помощью \texttt{ping} & \texttt{masspinger.org} \\
     Трассировка маршрута с помощью \texttt{traceroute} & \texttt{uptrends.com} \\
     Открытие сайта в браузере & \texttt{pingwebsite.com} \\
-    \bottomrule
+    \hline
   \end{tabularx}
 \end{table}
 
+\clearpage
 \section{Теоретические сведения}
 
 \subsection{Захват пакетов и измерение времени}
 
-Программа \texttt{tcpdump} записывает пакеты с сетевого интерфейса и присваивает им отметки времени. Параметр \textit{snaplen} задаёт максимальное число сохраняемых байтов на пакет~\cite{tcpdump}. Фильтры отображения Wireshark выделяют пакеты по адресам, номерам кадров и полям протоколов~\cite{wireshark}.
+\texttt{tcpdump} записывает пакеты с отметками времени. Параметр \textit{snaplen} ограничивает число сохраняемых байтов на пакет. Фильтры Wireshark выделяют кадры по номерам, адресам и полям протоколов.
 
 \subsection{Принципы работы ping и traceroute}
 
-Команда \texttt{ping} отправляет ICMP Echo Request (тип 8) и ожидает Echo Reply (тип 0). Пакеты сопоставляются по идентификатору и номеру последовательности. RTT (\textit{Round-Trip Time}) --- интервал между отправкой запроса и получением ответа~\cite{icmp}.
+\texttt{ping} отправляет ICMP Echo Request (тип~8) и ожидает Echo Reply (тип~0). В обоих сообщениях код равен нулю, а в ответе сохраняются идентификатор и номер пробы. IPv4-адреса меняются местами. RTT (\textit{Round-Trip Time}) --- время от отправки пробы до получения её ответа.
 
-В macOS \texttt{traceroute} по умолчанию отправляет UDP-пробы с последовательно возрастающим TTL (\textit{Time to Live})~\cite{traceroute}. При пересылке маршрутизатор уменьшает TTL. Когда значение исчерпано, маршрутизатор отбрасывает пробу и может вернуть ICMP Time Exceeded (тип 11, код 0). Сообщение содержит начало исходной пробы, чтобы его можно было сопоставить с конкретным UDP-пакетом~\cite{icmp}. При достижении конечного узла с закрытым UDP-портом возможен ответ ICMP Port Unreachable (тип 3, код 3).
+В macOS \texttt{traceroute} по умолчанию посылает UDP-пробы с возрастающим TTL (\textit{Time to Live}). Маршрутизатор уменьшает TTL при пересылке. При исчерпании TTL он отбрасывает пробу и может вернуть ICMP Time Exceeded (тип~11, код~0). Вложенные IP- и UDP-заголовки связывают ответ с пробой. Конечный узел с закрытым UDP-портом может ответить ICMP Port Unreachable (тип~3, код~3).
 
 \subsection{Разрешение имени и защищённое соединение}
 
-DNS преобразует доменное имя в сетевые адреса. Записи \texttt{A} содержат адреса IPv4, а \texttt{AAAA} --- IPv6. При HTTPS поверх TCP сначала устанавливается TCP-соединение обменом \texttt{SYN}, \texttt{SYN, ACK} и \texttt{ACK}~\cite{tcp}. Затем клиент отправляет \textit{Client Hello}, а сервер отвечает \textit{Server Hello} с согласованными параметрами TLS. Имя сайта может быть видно в расширении SNI (\textit{Server Name Indication}) сообщения \textit{Client Hello}. HTTP-обмен передаётся в зашифрованном виде~\cite{tls}.
+DNS связывает домен с IP-адресами. Записи \texttt{A} содержат IPv4-адреса, \texttt{AAAA} --- IPv6-адреса. После обмена TCP-сегментами \texttt{SYN}, \texttt{SYN, ACK} и \texttt{ACK} клиент отправляет \textit{Client Hello}. Его расширение SNI (\textit{Server Name Indication}) может содержать имя сайта. Сервер выбирает параметры TLS в \textit{Server Hello}. HTTP-обмен передаётся в зашифрованном виде.
 
+TCP нумерует байты отдельно в каждом направлении. \texttt{Seq} указывает номер первого байта сегмента, \texttt{Ack} --- номер следующего ожидаемого байта во встречном потоке. Флаг \texttt{SYN} занимает одну позицию даже при нулевой длине данных. Повторная передача восстанавливает пропущенный диапазон байтов.
+
+\clearpage
 \section{Порядок выполнения}
 
-Захват выполнен 22 ноября 2026 г. на MacBook Air под управлением macOS. Команда просмотра маршрута IPv4 по умолчанию показала интерфейс \texttt{en0}. В первом окне Терминала на этом интерфейсе был запущен \texttt{tcpdump}. Во втором окне последовательно были выполнены действия из листинга~\ref{lst:commands}. В журнале~\cite{commandlog} отмечено время начала каждого действия по московскому времени. После обращения к сайту захват был остановлен сочетанием \texttt{Ctrl+C}.
+Захват выполнен 29 ноября 2026 г. на компьютере под управлением macOS. В первом окне Терминала на интерфейсе \texttt{en0} была запущена программа \texttt{tcpdump}. Во втором окне последовательно были выполнены команды из листинга~\ref{lst:commands}. В журнале \texttt{lab2-commands.txt} сохранены команды, время их запуска по Москве (UTC+3), вывод и коды завершения.
 
+\par\addvspace{0.6\baselineskip}
+\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}[caption={Команды захвата и генерации трафика},label={lst:commands}]
-route -n get default | awk '$1 == "interface:" {print $2}'
-sudo tcpdump -i en0 -p -s 0 -w "lab2-22-$(date +%Y%m%d-%H%M%S).pcap"
+sudo tcpdump -i en0 -p -s 0 -w "lab2.pcap"
 
 ping -n -c 4 -t 12 masspinger.org
 traceroute -n -m 30 -w 2 uptrends.com
-open 'https://pingwebsite.com'
+open https://pingwebsite.com
 \end{lstlisting}
+\end{minipage}\par
 
-В файле захвата~\cite{capture} содержится 33\,949 кадров Ethernet. Первый кадр зарегистрирован в 16:00:23, последний --- в 16:06:41. Установленный лимит составил 524\,288 байт на пакет. При сверке исходной и сохранённой длин всех кадров усечений не обнаружено. По итоговому выводу \texttt{tcpdump} ядро не отбросило ни одного пакета при захвате.
+В файле \texttt{lab2.pcap} содержится 19\,105 кадров Ethernet. Первый кадр зарегистрирован в 19:33:04, последний --- в 19:38:11. Предел захвата в заголовке файла составляет 524\,288 байт на кадр.
 
+Фильтр \verb|frame.cap_len < frame.len| дал пустой результат. По этому критерию все записанные кадры сохранены целиком.
+
+Фильтры для каждого опыта приведены в соответствующем разделе. Каждую строку листингов с фильтрами следует применять отдельно в строке фильтра отображения Wireshark. Номера кадров, адреса и индекс TCP-потока относятся к записи \texttt{lab2.pcap}.
+
+\clearpage
 \section{Результаты и анализ}
 
 \subsection{Проверка доступности masspinger.org}
 
-Для \texttt{masspinger.org} получен IPv4-адрес \texttt{104.21.22.170}. В захвате были выделены четыре Echo Request и четыре Echo Reply. У всех пакетов совпал идентификатор \texttt{0xa84d}. Каждая пара запроса и ответа сопоставлена по номеру последовательности. Например, кадр 507 содержит запрос с номером 2, а кадр 520 --- ответ с тем же номером. По отметкам захвата получено
+Для \texttt{masspinger.org} в журнале указан адрес \texttt{172.67.205.241}. Первый фильтр из листинга~\ref{lst:ping-filter} выделяет четыре Echo Request и четыре Echo Reply с идентификатором \texttt{0x2494}. Второй оставляет пару с номером последовательности~1. В кадре 495 компьютер \texttt{172.20.10.2} отправил Echo Request, а в кадре 509 получил Echo Reply с теми же идентификатором и номером последовательности. По их отметкам времени получено
 \[
-  RTT = t_{520} - t_{507}
-      = 7{,}517173 - 7{,}445725
-      = 0{,}071448\,\text{с} = 71{,}448\,\text{мс},
+  RTT = t_{509} - t_{495}
+      = (9{,}377505 - 9{,}195993)\,\text{с}
+      = 181{,}512\,\text{мс},
 \]
-где $t_{507}$ и $t_{520}$ --- время запроса и ответа в секундах от начала записи.
+где $t_{495}$ и $t_{509}$ --- время запроса и ответа от начала записи.
 
-\begin{table}[htbp]
+\par\addvspace{0.6\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Фильтры Wireshark для серии ping и пары с номером 1},label={lst:ping-filter}]
+icmp && ip.addr == 172.67.205.241 && icmp.ident == 0x2494
+icmp.ident == 0x2494 && icmp.seq == 1
+\end{lstlisting}
+\end{minipage}\par
+
+\begin{table}[H]
   \centering
   \caption{Сопоставление запросов и ответов ICMP}
   \label{tab:ping}
-  \begin{tabular}{@{}r r r r r@{}}
-    \toprule
+  \begin{tabular}{|r|r|r|r|r|}
+    \hline
     Номер & Запрос & Ответ & RTT по захвату, мс & RTT по \texttt{ping}, мс \\
-    \midrule
-    0 & 259 & 262 & 172,500 & 173,030 \\
-    1 & 336 & 349 & 135,534 & 135,888 \\
-    2 & 507 & 520 & 71,448 & 71,824 \\
-    3 & 774 & 777 & 81,700 & 82,212 \\
-    \bottomrule
+    \hline
+    0 & 383 & 396 & 203,703 & 203,986 \\
+    1 & 495 & 509 & 181,512 & 181,861 \\
+    2 & 850 & 879 & 188,576 & 189,006 \\
+    3 & 912 & 926 & 194,856 & 195,257 \\
+    \hline
   \end{tabular}
 \end{table}
 
-По данным таблицы~\ref{tab:ping}, средний RTT по захвату составил 115,296 мс, а по журналу команды --- 115,739 мс. Эти значения получены из двух наборов отметок времени: на сетевом интерфейсе и в утилите. На каждый из четырёх запросов получен ответ, поэтому доля потерь в опыте составила 0\,\%.
-\clearpage
+По данным таблицы~\ref{tab:ping}, средний RTT по захвату составил 192,162 мс, по выводу утилиты --- 192,527 мс. Расхождение 0,365 мс связано с измерением по отметкам на сетевом интерфейсе и внутри утилиты. На все четыре запроса получены ответы. Доля неотвеченных проб составила 0\,\%.
 
 \subsection{Трассировка маршрута до uptrends.com}
 
-Адрес назначения в выводе \texttt{traceroute} --- \texttt{178.162.193.241}. Зарегистрировано 90 исходящих UDP-проб: по три на каждое значение TTL от 1 до 30. UDP-порт отправителя был равен 52653, а порт назначения менялся от 33435 до 33524.
+Адрес назначения в выводе \texttt{traceroute} --- \texttt{178.162.193.241}. Первый фильтр из листинга~\ref{lst:trace-filter} выделяет 90 исходящих UDP-проб. На каждое значение TTL от 1 до 30 отправлено по три пробы. UDP-порт источника равен 37930, а порт назначения возрастает на единицу с каждой пробой от 33435 до 33524.
 
-В кадре 780 зафиксирована первая проба с TTL~1 и UDP-портом назначения 33435. В ответном кадре 781 внешний заголовок IPv4 указывает на отправителя \texttt{172.20.10.1}, а поля ICMP содержат тип~11 и код~0. Во вложенных заголовках ответа сохранены адрес назначения \texttt{178.162.193.241} и порты 52653 и 33435. Совпадение этих полей связывает ответ с пробой 780. По отметкам кадров задержка до первого узла и обратно составила 3,937 мс.
+\par\addvspace{0.6\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Фильтры для UDP-проб, ICMP-ответов и перехода 13},label={lst:trace-filter}]
+udp && !icmp && ip.dst == 178.162.193.241 && udp.srcport == 37930
+icmp.type == 11 && icmp.code == 0 && udp.srcport == 37930
+udp.srcport == 37930 && udp.dstport in {33471, 33472, 33473}
+\end{lstlisting}
+\end{minipage}\par
 
-\begin{table}[htbp]
+Условие \verb|!icmp| исключает из списка ICMP-ответы. Во вложенной части этих ответов Wireshark также распознаёт заголовок UDP. Второй фильтр выделяет ответы Time Exceeded на пробы с исходным UDP-портом 37930. В кадре 931 зафиксирована первая проба с TTL~1 и портом назначения 33435. В ответе 932 совпадают адрес назначения и оба порта во вложенных заголовках. Во внешнем IPv4 источником указан первый маршрутизатор \texttt{172.20.10.1}. RTT этой пробы по захвату составил 3,834 мс.
+
+\begin{table}[H]
   \centering
   \caption{Ответившие узлы по данным traceroute и захвата}
   \label{tab:trace}
-  \begin{tabularx}{\linewidth}{@{}r X l r@{}}
-    \toprule
+  \begin{tabularx}{\linewidth}{|r|X|l|r|}
+    \hline
     TTL пробы & Адреса отправителей ICMP & Кадры ответов & Ответов \\
-    \midrule
-    1  & \texttt{172.20.10.1} & 781, 783, 785 & 3 \\
-    10 & \texttt{80.81.194.12} & 7622, 7724, 7934 & 3 \\
-    11 & \texttt{31.31.34.225}, \texttt{31.31.34.221} & 8316, 8950, 9819 & 3 \\
-    12 & \texttt{212.95.37.79}, \texttt{212.95.37.81} & 10208, 10210 & 2 \\
-    \bottomrule
+    \hline
+    1  & \texttt{172.20.10.1} & 932, 934, 936 & 3 \\
+    9  & \texttt{78.25.80.92} & 5663, 5665, 5667 & 3 \\
+    11 & \texttt{83.169.204.1}, \texttt{83.169.204.3} & 5849, 5853, 5862 & 3 \\
+    12 & \texttt{83.169.204.11} & 5908 & 1 \\
+    13 & \texttt{80.81.194.12} & 5911, 5914, 5917 & 3 \\
+    14 & \texttt{31.31.34.225}, \texttt{31.31.34.221} & 5919, 5921, 5923 & 3 \\
+    15 & \texttt{212.95.37.81}, \texttt{212.95.37.75} & 5980, 5982 & 2 \\
+    \hline
   \end{tabularx}
 \end{table}
 
-В таблице~\ref{tab:trace} приведены все 11 ответов ICMP на снятые пробы. На переходах 2--9 и 13--30 вывод содержал по три звёздочки, а на переходе 12 --- одну. Каждая звёздочка соответствует пробе, на которую ответ не был получен за 2~с. Ответы на пробах с TTL~10 показывают, что пакеты продолжали проходить после переходов 2--9. Последние ответы получены на пробах с TTL~12. Достижение адреса назначения в этой трассировке не подтверждено.
-\clearpage
+В таблице~\ref{tab:trace} учтены все 18 ответов. Звёздочка означает, что за 2~с ответ на пробу не поступил. По три звёздочки отмечены на переходах 2--8, 10 и 16--30, две --- на переходе 12, одна --- на переходе 15. Ответы при TTL~9 показывают, что часть проб прошла дальше переходов 2--8. Последние ответы получены при TTL~15. Достижение цели осталось неподтверждённым.
+
+Третий фильтр листинга~\ref{lst:trace-filter} показывает пробы с TTL~13 и их ответы. Все три ответа поступили от \texttt{80.81.194.12}. Пары в таблице~\ref{tab:trace-rtt} сопоставлены по порту назначения UDP во вложенном заголовке. Например, для порта 33473 время между пробой 5915 и ответом 5917 равно $(64{,}146877-64{,}086644)\,\text{с}=60{,}233\,\text{мс}$. При выбранном фильтре разность можно увидеть в столбце \texttt{Time}, выбрав \textit{Seconds Since Previous Displayed Packet} в меню \textit{View $\to$ Time Display Format} и прочитав значение у кадра ответа.
+
+\begin{table}[H]
+  \centering
+  \caption{RTT трёх проб с TTL 13}
+  \label{tab:trace-rtt}
+  \begin{tabular}{|r|r|r|r|r|}
+    \hline
+    Порт UDP & Проба & Ответ & RTT по захвату, мс & RTT по утилите, мс \\
+    \hline
+    33471 & 5909 & 5911 & 98,935 & 99,396 \\
+    33472 & 5912 & 5914 & 65,166 & 65,529 \\
+    33473 & 5915 & 5917 & 60,233 & 60,518 \\
+    \hline
+  \end{tabular}
+\end{table}
 
 \subsection{Доступ к pingwebsite.com в браузере}
 
-После запуска браузера в 16:03:11 зафиксированы три DNS-запроса к \texttt{pingwebsite.com}. Они отправлены по UDP на порт~53 через локальный DNS-сервер \texttt{172.20.10.1}. Кадры запроса и ответа и основные результаты приведены в таблице~\ref{tab:dns}.
+\subsubsection{Разрешение доменного имени}
 
-\begin{table}[htbp]
+После выполнения команды \texttt{open} в 19:35:40 зафиксированы шесть DNS-запросов имени \texttt{pingwebsite.com} и шесть ответов. Запросы отправлены на UDP-порт~53 локального резолвера \texttt{172.20.10.1}. Первый фильтр листинга~\ref{lst:dns-filter} выделяет весь обмен с этим именем, второй --- запрос и ответ типа \texttt{AAAA} с идентификатором \texttt{0x9c14}. В таблице~\ref{tab:dns} приведена первая пара для каждого типа записи.
+
+\par\addvspace{0.6\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Фильтры Wireshark для DNS и выбранной пары AAAA},label={lst:dns-filter}]
+dns.qry.name == "pingwebsite.com"
+dns.qry.name == "pingwebsite.com" && dns.id == 0x9c14
+\end{lstlisting}
+\end{minipage}\par
+
+\begin{table}[H]
   \centering
   \caption{DNS-обмен для pingwebsite.com}
   \label{tab:dns}
-  \begin{tabularx}{\linewidth}{@{}l r r >{\raggedright\arraybackslash}X@{}}
-    \toprule
+  \begin{tabularx}{\linewidth}{|l|r|r|>{\raggedright\arraybackslash}X|}
+    \hline
     Тип & Запрос & Ответ & Результат \\
-    \midrule
-    \texttt{A} & 15352 & 15403 & \texttt{104.21.10.244}, \texttt{172.67.131.189} \\
-    \texttt{AAAA} & 15351 & 15413 & \texttt{2606:4700:3031::ac43:83bd}, \texttt{2606:4700:3030::6815:af4} \\
-    \texttt{HTTPS} & 15350 & 15930 & Параметры HTTPS-сервиса \\
-    \bottomrule
+    \hline
+    \texttt{A} & 10852 & 11501 & \nolinkurl{172.67.131.189}, \nolinkurl{104.21.10.244} \\
+    \texttt{AAAA} & 10851 & 11508 & \nolinkurl{2606:4700:3030::6815:af4}, \nolinkurl{2606:4700:3031::ac43:83bd} \\
+    \texttt{HTTPS} & 10850 & 11525 & Параметры HTTPS-сервиса \\
+    \hline
   \end{tabularx}
 \end{table}
 
-Запрос и ответ \texttt{AAAA} имеют один идентификатор DNS-транзакции \texttt{0x3aa6}. Между этими кадрами прошло 151,192 мс. В первом зафиксированном HTTPS-соединении браузер использовал адрес \nolinkurl{2606:4700:3031::ac43:83bd} из этого ответа. Начало TCP- и TLS-обмена показано на рисунке~\ref{fig:browser}. В кадрах 15441, 15523 и 15525 наблюдается TCP-рукопожатие между портом клиента 62089 и портом сервера 443.
+Между кадрами 10851 и 11508 прошло 2,129187 с. Первый \texttt{SYN} соединения в кадре 11513 направлен на адрес \nolinkurl{2606:4700:3030::6815:af4}, который присутствует в секции \texttt{Answers} этого DNS-ответа.
 
-\begin{figure}[htbp]
+\subsubsection{Установление TCP-соединения и обмен TLS}
+
+Первый фильтр листинга~\ref{lst:browser-filter} выделяет два \texttt{SYN} к этому IPv6-адресу. У первого кадра 11513 Wireshark показывает индекс TCP-потока 411. Второй фильтр выделяет весь поток. Третий оставляет сообщения \textit{Client Hello} и \textit{Server Hello} для показа параметров TLS. Четвёртый выводит рядом TCP-рукопожатие и начало обмена TLS. Значения полей этих кадров приведены в таблице~\ref{tab:browser}.
+
+\par\addvspace{0.6\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Фильтры для TCP-соединения и сообщений TLS},label={lst:browser-filter}]
+ipv6.dst == 2606:4700:3030::6815:af4 && tcp.flags.syn == 1
+tcp.stream == 411
+tcp.stream == 411 && tls.handshake.type in {1, 2}
+frame.number in {11513, 11646, 11648, 11652, 11955}
+\end{lstlisting}
+\end{minipage}\par
+
+\begin{table}[H]
   \centering
-  \includegraphics[width=\linewidth,viewport=56bp 546bp 1410bp 997bp,clip]{images/browser-client-hello.png}
-  \caption{Начальные кадры TCP и TLS в Wireshark}
-  \label{fig:browser}
-\end{figure}
+  \caption{Начальные кадры TCP и TLS в потоке 411}
+  \label{tab:browser}
+  \begin{tabularx}{\linewidth}{|r|l|X|}
+    \hline
+    Кадр & Сообщение & Проверенные поля \\
+    \hline
+    11513 & \texttt{SYN} & Порт клиента 65508, порт сервера 443, \texttt{Seq=0}. \\
+    11646 & \texttt{SYN, ACK} & Порты 443 и 65508, \texttt{Seq=0}, \texttt{Ack=1}. \\
+    11648 & \texttt{ACK} & Порты 65508 и 443, \texttt{Seq=1}, \texttt{Ack=1}. \\
+    11652 & \textit{Client Hello} & Имя \texttt{pingwebsite.com} в расширении SNI. \\
+    11955 & \textit{Server Hello} & Значение \texttt{0x0304} в \texttt{supported\_versions} соответствует TLS~1.3. \\
+    \hline
+  \end{tabularx}
+\end{table}
 
-Wireshark собрал \textit{Client Hello} из TCP-сегментов в кадрах 15526 и 15527. В сообщении видно имя \texttt{pingwebsite.com} в расширении SNI. Кадр 15619 содержит \textit{Server Hello}, в котором сервер указал версию TLS~1.3. Затем наблюдаются зашифрованные записи TLS в обоих направлениях, в том числе в кадрах 15621 и 15624. Сайт во время записи загружался долго. При отдельном посещении в браузере отобразились диаграммы.
+Wireshark собрал \textit{Client Hello} из TCP-сегментов в кадрах 11651 и 11652. В кадре 11652 имя из SNI совпадает с именем в DNS-запросе. Сервер выбрал TLS~1.3 в кадре 11955. Начиная с кадра 11957 зарегистрированы зашифрованные записи TLS, в том числе в обоих направлениях. Содержимое страницы по этим записям установить нельзя.
+
+\subsubsection{Подтверждение данных и повторная передача}
+
+Поля \texttt{Seq} и \texttt{Len} сегментов сообщения \textit{Client Hello} прочитаны в разделе \textit{Transmission Control Protocol}. Во втором из них, кадре 11652, столбец \texttt{Info} показывает сводку TLS. Длина \texttt{Len} относится к данным данного TCP-сегмента. Последовательные подтверждения со стороны сервера рассчитаны в таблице~\ref{tab:ack}.
+
+\begin{table}[H]
+  \centering
+  \caption{Подтверждение байтов Client Hello в потоке 411}
+  \label{tab:ack}
+  \begin{tabular}{|r|r|r|l|r|}
+    \hline
+    Сегмент & \texttt{Seq} & \texttt{Len}, байт & Следующий байт & Кадр с ACK \\
+    \hline
+    11651 & 1    & 1314 & $1+1314=1315$   & 11927 \\
+    11652 & 1315 & 673  & $1315+673=1988$ & 11928 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Подтверждения \texttt{Ack=1315} и \texttt{Ack=1988} относятся к потоку байтов клиента. В кадре 11928 значение \texttt{Ack=1988} подтверждает получение байтов до номера 1987 включительно.
+
+Повторная передача наблюдается в другом TCP-потоке этой записи (индекс~11). Фильтр листинга~\ref{lst:retransmission} показывает сегменты 369 и 370 с одинаковыми \texttt{Seq=1272} и \texttt{Len=35}, за которыми следует кадр 371 с \texttt{Ack=1307}. Для кадра 370 Wireshark показывает отметку \textit{TCP Retransmission}. Подтверждение $1272+35=1307$ показывает, что получатель принял этот диапазон байтов. Причина повторной передачи по трём кадрам остаётся неопределённой.
+
+\par\addvspace{0.6\baselineskip}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Фильтр Wireshark для примера повторной передачи TCP},label={lst:retransmission}]
+frame.number in {369, 370, 371}
+\end{lstlisting}
+\end{minipage}\par
+
 \clearpage
-
-\section{Заключение}
-
-В захвате выделены пакеты всех трёх действий. При проверке \texttt{masspinger.org} получены четыре ответа ICMP из четырёх. При трассировке \texttt{uptrends.com} UDP-пробы были сопоставлены с сообщениями ICMP Time Exceeded, что позволило определить ответившие промежуточные узлы. Для \texttt{pingwebsite.com} прослежена последовательность от разрешения имени DNS до TCP-соединения по IPv6 и обмена записями TLS~1.3. Выделение пакетов подтверждено их номерами, адресами и полями соответствующих протоколов.
-
-\renewcommand{\refname}{Список источников}
+\section*{Заключение}
 \phantomsection
-\addcontentsline{toc}{section}{Список источников}
-\begin{thebibliography}{9}
-  \raggedright
-  \bibitem{assignment} Задание к лабораторной работе №~2 и таблица вариантов. Файл \nolinkurl{task.md}.
-  \bibitem{commandlog} Журнал команд для варианта 22. Файл \nolinkurl{lab2-22-commands-20261122-160028.txt}.
-  \bibitem{capture} Захват на интерфейсе \texttt{en0} от 22 ноября 2026 г. Файл \nolinkurl{lab2-22-20261122-160017.pcap}.
-  \bibitem{tcpdump} Apple. \href{https://github.com/apple-oss-distributions/tcpdump/blob/main/tcpdump/tcpdump.1}{Справочная страница tcpdump}.
-  \bibitem{wireshark} Wireshark Foundation. \href{https://www.wireshark.org/docs/wsug_html_chunked/ChWorkDisplayFilterSection.html}{Руководство пользователя, фильтры отображения}.
-  \bibitem{icmp} Postel J. \href{https://www.rfc-editor.org/rfc/rfc792.html}{Internet Control Message Protocol}. RFC 792, 1981.
-  \bibitem{traceroute} Apple. \href{https://github.com/apple-oss-distributions/network_cmds/blob/main/traceroute.tproj/traceroute.8}{Справочная страница traceroute}.
-  \bibitem{tcp} Eddy W. \href{https://www.rfc-editor.org/rfc/rfc9293.html}{Transmission Control Protocol (TCP)}. RFC 9293, 2022.
-  \bibitem{tls} Rescorla E. \href{https://www.rfc-editor.org/rfc/rfc8446.html}{The Transport Layer Security (TLS) Protocol Version 1.3}. RFC 8446, 2018.
-\end{thebibliography}
+\addcontentsline{toc}{section}{Заключение}
+
+По файлу \texttt{lab2.pcap} выделены пакеты всех трёх действий. Для \texttt{masspinger.org} получено четыре ответа из четырёх, средний RTT по захвату составил 192,162 мс. При трассировке \texttt{uptrends.com} с 90 пробами сопоставлено 18 ответов от промежуточных узлов, последний ответ соответствует TTL~15. Для \texttt{pingwebsite.com} установлена связь между DNS-ответом, TCP-соединением по IPv6 и обменом TLS~1.3. По номерам TCP-последовательности и длине сегментов проверены подтверждения передачи сообщения \textit{Client Hello}.
 
 \end{document}
