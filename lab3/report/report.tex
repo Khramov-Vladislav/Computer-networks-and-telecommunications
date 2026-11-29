@@ -3,26 +3,34 @@
 \usepackage[T2A]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[russian]{babel}
-\usepackage[left=30mm,right=15mm,top=20mm,bottom=23mm]{geometry}
-\usepackage{indentfirst}
-\usepackage{setspace}
+\usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{indentfirst,setspace}
+\usepackage{amsmath}
 \usepackage{booktabs,tabularx}
-\usepackage{caption,listings}
+\usepackage{caption,listings,titlesec}
 \usepackage{tikz}
-\usepackage[hidelinks,unicode]{hyperref}
+\usepackage[unicode]{hyperref}
 
-\setstretch{1.30}
+\setstretch{1.24}
 \setlength{\parindent}{1.25cm}
 \setlength{\emergencystretch}{1em}
 \pagestyle{plain}
-\captionsetup{font=small,labelsep=endash}
+\titleformat{\section}{\normalfont\Large}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large}{\thesubsection}{1em}{}
+\newcommand{\unnumberedsection}[1]{%
+  \section*{#1}\addcontentsline{toc}{section}{#1}%
+}
+\captionsetup{font=normalsize}
 \captionsetup[table]{position=top}
 \renewcommand{\lstlistingname}{Листинг}
+\definecolor{listingbackground}{gray}{0.97}
 \lstset{
-  basicstyle=\ttfamily\small,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{listingbackground},
   numbers=left,
-  numberstyle=\scriptsize\color{black!55},
-  xleftmargin=1.5em,
+  numberstyle=\tiny\color{black!50},
+  numbersep=0.6em,
+  xleftmargin=1em,
   frame=single,
   rulecolor=\color{black!30},
   captionpos=b,
@@ -32,7 +40,11 @@
   showstringspaces=false
 }
 \hypersetup{
-  pdftitle={Лабораторная работа № 3. Маршрутизация в GNS3},
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=green!55!black,
+  urlcolor=blue,
+  pdftitle={Отчет по лабораторной работе № 3},
   pdfauthor={Храмов В. Д.},
   pdfsubject={Сети ЭВМ и телекоммуникации компьютерных сетей. Вариант 22}
 }
@@ -42,31 +54,33 @@
 \begin{titlepage}
   \thispagestyle{empty}
   \begin{center}
-    \begin{singlespace}
+    {\large
       МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\
-      РОССИЙСКОЙ ФЕДЕРАЦИИ\par\medskip
-      Санкт-Петербургский политехнический университет Петра Великого\par\medskip
-      Институт компьютерных наук и кибербезопасности\\
-      Высшая школа технологий искусственного интеллекта\\
-      Направление 02.03.01 «Математика и компьютерные науки»
-    \end{singlespace}
+      РОССИЙСКОЙ ФЕДЕРАЦИИ\par}
+    «Санкт-Петербургский политехнический университет Петра Великого»\\
+    Институт компьютерных наук и кибербезопасности\\
+    Высшая школа технологий искусственного интеллекта\\
+    Направление 02.03.01 «Математика и компьютерные науки»
 
-    \vfill
-    {\Large\bfseries Отчёт о выполнении\\лабораторной работы №~3\par}
-    \medskip
-    {\large Динамическая маршрутизация в GNS3\par}
-    \medskip
-    Дисциплина «Сети ЭВМ и телекоммуникации компьютерных сетей»\par
-    Вариант 22\par
+    \vspace{3.8cm}
+    Отчет о выполнении лабораторной работы №~3\\
+    По дисциплине «Сети ЭВМ и телекоммуникации компьютерных сетей»\\
+    На тему «Динамическая маршрутизация в GNS3»\\
+    Вариант 22
   \end{center}
 
-  \vfill
-  \noindent Выполнил студент группы 5130201/40101\hfill
-  \underline{\hspace{2.3cm}}\enspace Храмов В.~Д.\par\medskip
-  \noindent Проверил, к.\,т.\,н.\hfill
-  \underline{\hspace{2.3cm}}\enspace Мулюха В.~А.\par\medskip
+  \vspace{3.1cm}
+  \noindent Выполнил студент\\
+  группы 5130201/40101\hfill
+  \underline{\hspace{3cm}}\enspace Храмов В.\,Д.\par
+
+  \vspace{0.95cm}
+  \noindent Принял к.\,т.\,н.\hfill
+  \underline{\hspace{3cm}}\enspace Мулюха В.\,А.\par
+
+  \vspace{1cm}
   \begin{flushright}
-    «\underline{\hspace{0.9cm}}» \underline{\hspace{2.6cm}} 2026 г.
+    «\underline{\hspace{0.9cm}}» \underline{\hspace{3cm}} 2026 г.
   \end{flushright}
 
   \vfill
@@ -79,17 +93,36 @@
 \tableofcontents
 \clearpage
 
-\section{Цель и постановка задачи}
+\unnumberedsection{Введение}
 
-Цель работы --- построить сеть по схеме варианта~22 в GNS3, разработать план
-IP-адресации с использованием как минимум трёх разных масок и проверить
-связность конечных и промежуточных узлов. При отключении одной из ветвей
-трафик должен проходить по оставшемуся пути после автоматического
-пересчёта маршрутов.
+В отчете представлено описание выполнения лабораторной работы №~3
+по дисциплине «Сети ЭВМ и телекоммуникации компьютерных сетей».
 
-На рисунке~\ref{fig:topology} показана реализованная топология. Хосты S1--S3
-подключены к отдельным интерфейсам R1, а хосты K1--K3 подключены к R3
-через коммутатор SW. Между R1 и R3 построено два пути.
+Требуется выполнить следующие действия.
+
+\begin{enumerate}
+  \setlength{\itemsep}{0pt}
+  \item Построить в GNS3 сеть по схеме варианта~22.
+  \item Разработать план адресации и использовать минимум три сети
+    с различными масками.
+  \item Проверить связность конечных узлов и маршрутизаторов.
+  \item Отключить одну из ветвей сети и проверить, что трафик
+    передается по оставшейся ветви без ручной перенастройки маршрутов.
+\end{enumerate}
+
+Для обмена маршрутами используется OSPF. Связность проверяется командой
+\texttt{ping}, а последовательность маршрутизаторов на пути к получателю
+определяется командой \texttt{trace}.
+
+\clearpage
+\section{Топология сети и выбор маршрута}
+
+\subsection{Топология сети}
+
+В варианте~22 заданы шесть маршрутизаторов R1--R6, коммутатор SW и
+шесть конечных узлов. Узлы S1--S3 подключены к отдельным интерфейсам R1.
+Узлы K1--K3 подключены к R3 через коммутатор SW. Между R1 и R3 имеются
+две ветви (рис.~\ref{fig:topology}).
 
 \begin{figure}[htbp]
   \centering
@@ -126,33 +159,40 @@ IP-адресации с использованием как минимум тр
   \label{fig:topology}
 \end{figure}
 
-\section{Теоретические сведения}
+\subsection{Выбор маршрута по OSPF}
 
-OSPFv2 распространяет сведения о состоянии каналов внутри области и
-вычисляет пути с минимальной суммарной стоимостью исходящих
-интерфейсов. После изменения топологии OSPF обновляет базу данных
-состояния каналов и пересчитывает таблицу маршрутизации~\cite{rfc2328}.
-На каналах между маршрутизаторами используется режим
-\texttt{point-to-point}. Интерфейсы, ведущие к хостам, настроены как
-пассивные. Их сети объявляются в OSPF, а соседства на этих интерфейсах
-не формируются~\cite{cisco-ospf}.
+OSPFv2 распространяет сведения о состоянии связей в пределах области
+и по ним строит кратчайшие пути~\cite{rfc2328}. Стоимость пути от R1
+до сети узлов K1--K3 определяется формулой
+\[
+  C = \sum_{i=1}^{m} c_i + c_{\text{сети}},
+\]
+где \(m\) --- число каналов между маршрутизаторами на выбранной ветви,
+\(c_i\) --- стоимость выходного интерфейса на \(i\)-м канале, а
+\(c_{\text{сети}}\) --- стоимость интерфейса R3 в сети K1--K3.
+
+В проекте стоимости интерфейсов равны 10. Для пути через R2 получаем
+\(C=2\cdot 10+10=30\), а для пути через R4, R5 и R6 получаем
+\(C=4\cdot 10+10=50\). При доступности обеих ветвей выбирается путь
+через R2. При изменении топологии OSPF пересчитывает маршруты.
 
 \clearpage
-\section{Реализация}
+\section{Особенности реализации}
 
-\subsection{Оборудование и план адресации}
+\subsection{Устройства и адресация}
 
-Использованы шесть Cisco~3745 с IOS~12.4(25) в Dynamips, шесть узлов
-VPCS и встроенный Ethernet Switch GNS3. Cisco~3745 располагает двумя
-встроенными Fast Ethernet и поддерживает дополнительные сетевые
-модули~\cite{gns3-ios}. На R1 установлены три модуля NM-1FE-TX для хостов
-S1--S3. На R3 один такой модуль соединяет маршрутизатор с SW. Порт
-Ethernet0 коммутатора подключён к R3, Ethernet1--Ethernet3 --- к K1--K3
-соответственно. Все четыре порта работают в режиме access в VLAN~1.
+В GNS3 использованы маршрутизаторы Cisco~3745 с IOS~12.4(25),
+узлы VPCS и встроенный Ethernet Switch. У Cisco~3745 два встроенных
+порта Fast Ethernet~\cite{gns3-ios}. Для подключения S1--S3 на R1
+установлены три модуля NM-1FE-TX. На R3 один такой модуль используется
+для подключения к SW.
 
-План адресации использует пять масок. В таблице~\ref{tab:lan} указаны
-четыре сети конечных узлов. Шлюз каждого хоста --- адрес интерфейса
-маршрутизатора в его локальной сети.
+На порту Ethernet0 коммутатора подключен R3, на портах
+Ethernet1--Ethernet3 --- K1--K3 соответственно. Все порты коммутатора
+работают в режиме \texttt{access} в VLAN~1.
+
+Конечные узлы распределены по четырем подсетям (табл.~\ref{tab:lan}).
+В качестве шлюза задан адрес ближайшего маршрутизатора.
 
 \begin{table}[htbp]
   \centering\small
@@ -172,8 +212,9 @@ Ethernet0 коммутатора подключён к R3, Ethernet1--Ethernet3 
   \end{tabularx}
 \end{table}
 
-Межмаршрутизаторные каналы перечислены в таблице~\ref{tab:transit}.
-Маска /30 выделяет два адреса узлов на каждом канале.
+Адреса транзитных интерфейсов приведены в табл.~\ref{tab:transit}.
+Сети с маской /30 выделяют по два адреса для интерфейсов каждого канала.
+Всего использовано пять длин префикса.
 
 \begin{table}[htbp]
   \centering\small
@@ -196,24 +237,21 @@ Ethernet0 коммутатора подключён к R3, Ethernet1--Ethernet3 
 \clearpage
 \subsection{Настройка OSPF}
 
-На R1--R6 запущен процесс OSPF~1 в области~0. Идентификатор
-маршрутизатора R\(i\) задан в виде \(i.i.i.i\), где \(i\) --- номер
-маршрутизатора от 1 до 6. Команда \texttt{passive-interface default}
-отключает формирование соседств на всех интерфейсах по умолчанию.
-Соседства разрешены только на транзитных каналах. На них интервал
-Hello установлен равным 1~с, а Dead --- 4~с. Значения совпадают на обоих
-концах каждого канала.
+На маршрутизаторах R1--R6 настроен процесс OSPF~1 в области~0.
+Идентификатор маршрутизатора R\(i\) задан в виде \(i.i.i.i\), где
+\(i\) --- номер маршрутизатора.
 
-Стоимость интерфейса явно задана равной 10. До сети 192.168.24.0/28
-из R1 стоимость основного пути составляет \(2\cdot10+10=30\), а
-резервного --- \(4\cdot10+10=50\). Последнее слагаемое в обоих
-случаях соответствует интерфейсу R3 в сети K1--K3. При доступности
-обеих ветвей OSPF выбирает путь через R2.
+На транзитных интерфейсах задан режим \texttt{point-to-point}.
+Сообщения Hello отправляются раз в 1~с. Если от соседа в течение
+4~с не поступает сообщение Hello, соседство считается потерянным.
+Эти интервалы заданы на обоих концах каждого канала. Интерфейсы
+конечных сетей сделаны пассивными. OSPF объявляет эти сети, а
+соседства образуются на транзитных интерфейсах~\cite{cisco-ospf}.
 
-В листинге~\ref{lst:r1} приведён фрагмент стартовой конфигурации R1.
-Команды \texttt{network} используют точное совпадение с адресом
-интерфейса. OSPF объявляет соответствующую подключённую подсеть с
-её фактической маской.
+Фрагмент конфигурации R1 приведен в листинге~\ref{lst:r1}.
+В команде \texttt{network} инверсная маска \texttt{0.0.0.0} задает точное
+совпадение с IP-адресом интерфейса. Подсеть объявляется с маской,
+которая указана на этом интерфейсе.
 
 {\singlespacing
 \begin{lstlisting}[caption={Фрагмент конфигурации OSPF на R1},label={lst:r1}]
@@ -242,23 +280,19 @@ interface FastEthernet0/0
 }
 
 \clearpage
-\section{Проверка работы сети}
+\section{Результаты работы сети}
 
-\subsection{Штатный режим}
+\subsection{Проверка связности}
 
-Для проверки использованы GNS3 2.2.61, Dynamips 0.2.23 и
-VPCS 0.8.3. Эксперимент проведён 22~ноября 2026~г. Архив проекта
-включает конфигурации узлов и образ IOS из материалов к заданию.
-Проверки выполнены после загрузки
-узлов и формирования соседств OSPF. В каждой серии \texttt{ping} отправлялось по пять запросов ICMP Echo Request.
-
-Команда \texttt{show ip ospf neighbor} показала по два соседства
-в состоянии \texttt{FULL} на каждом маршрутизаторе. В
-листинге~\ref{lst:neighbors} приведён вывод на R1. Сосед R2 находится
-на основной ветви, а R4 --- на резервной.
+Проверка проведена 22~ноября 2026~г. в GNS3~2.2.61.
+Использованы Dynamips~0.2.23 и VPCS~0.8.3. После запуска всех
+узлов на каждом маршрутизаторе установилось по два соседства
+в состоянии \texttt{FULL}. В листинге~\ref{lst:neighbors} приведен
+вывод R1. Адрес \texttt{10.22.0.2} принадлежит R2, адрес
+\texttt{10.22.0.10} --- R4.
 
 {\singlespacing
-\begin{lstlisting}[caption={Соседства OSPF на R1},label={lst:neighbors},basicstyle=\ttfamily\footnotesize]
+\begin{lstlisting}[caption={Соседства OSPF на R1},label={lst:neighbors}]
 R1#show ip ospf neighbor
 Neighbor ID     Pri   State           Dead Time   Address         Interface
 4.4.4.4           0   FULL/  -        00:00:03    10.22.0.10      FastEthernet0/1
@@ -266,10 +300,12 @@ Neighbor ID     Pri   State           Dead Time   Address         Interface
 \end{lstlisting}
 }
 
-В таблице~\ref{tab:ping} приведены проверки всех шести хостов и
-промежуточных маршрутизаторов R2, R4, R5 и R6. Через R1 и R3
-проходил сквозной трафик, что подтвердили трассировка и таблицы
-маршрутизации. В таблице приведены итоговые серии. При первом обмене S1--K1 получено 4/5 ответов, при повторе --- 5/5.
+В каждой серии \texttt{ping} отправлено пять запросов.
+Результаты для конечных узлов и четырех промежуточных
+маршрутизаторов приведены в табл.~\ref{tab:ping}.
+Связность через R1 и R3 проверена трассировкой от S1 к K1.
+В первой серии S1--K1 получено четыре ответа, при повторе
+получены все пять ответов.
 
 \begin{table}[htbp]
   \centering\small
@@ -291,14 +327,12 @@ Neighbor ID     Pri   State           Dead Time   Address         Interface
   \end{tabularx}
 \end{table}
 
-\clearpage
-\subsection{Отключение ветвей}
+\subsection{Переключение на резервную ветвь}
 
-При остановке R5 соседства с ним исчезли на R4 и R6. Путь через R2
-сохранился. После запуска R5 и восстановления соседств был остановлен
-R2. OSPF автоматически перенаправил трафик с R1 через R4, а обратный
-трафик с R3 --- через R6. После запуска R2 вернулся путь с меньшей
-стоимостью.
+Сначала остановлен R5. Соседства с ним на R4 и R6 исчезли,
+а трафик S1--K1 продолжил идти через R2. Затем R5 запущен снова.
+После восстановления соседств на резервной ветви остановлен R2.
+Следующим узлом на R1 стал R4, а на обратном пути с R3 --- R6.
 
 \begin{table}[htbp]
   \centering\small
@@ -316,18 +350,18 @@ R2. OSPF автоматически перенаправил трафик с R1 
   \end{tabularx}
 \end{table}
 
-В таблице~\ref{tab:failover} приведены результаты после сходимости
-OSPF. При остановленном R2 доля ответов составила 5/5 для S2--K2,
-5/5 для S3--K3 и 5/5 для K1--S1. После запуска
-R2 первая серия S1--K1 дала 2/5 ответов. В повторной серии
-получены все пять ответов. Длительность перерыва отдельно не измерялась.
+В табл.~\ref{tab:failover} приведены результаты после сходимости OSPF.
+При остановленном R2 для S2--K2, S3--K3 и K1--S1 также получено
+по пять ответов. Сразу после запуска R2 первая серия S1--K1
+дала два ответа из пяти, повторная --- пять. Длительность
+перерыва отдельно не измерялась.
 
-В листинге~\ref{lst:trace} приведены строки таблицы R1 и переходы
-трассировки S1--K1. При остановке R2 число маршрутизаторов на пути
-увеличилось с трёх до пяти.
+В листинге~\ref{lst:trace} показаны маршруты и переходы трассировки
+в штатном режиме и при остановленном R2. На резервной ветви
+трафик проходит через пять маршрутизаторов вместо трех.
 
 {\singlespacing
-\begin{lstlisting}[caption={Маршрут R1 и переходы трассировки до и после остановки R2},label={lst:trace},basicstyle=\ttfamily\footnotesize]
+\begin{lstlisting}[caption={Маршрут R1 и трассировка S1--K1 в двух состояниях},label={lst:trace}]
 R1#show ip route 192.168.24.0
 O       192.168.24.0 [110/30] via 10.22.0.2, 00:00:00, FastEthernet0/0
 S1> trace 192.168.24.2
@@ -348,46 +382,48 @@ S1> trace 192.168.24.2
 \end{lstlisting}
 }
 
+% \clearpage
+% \subsection{Порядок демонстрации}
+
+% \begin{enumerate}
+%   \item Импортировать \path{Lab3.gns3project} через пункт меню
+%     \texttt{File} \(\to\) \texttt{Import portable project} и запустить узлы.
+%   \item На S1 выполнить \texttt{ping 192.168.24.2 -c 5} и
+%     \texttt{trace 192.168.24.2}. В трассировке будет виден R2.
+%   \item Остановить R2, дождаться пересчета и повторить обе команды.
+%     Показать доступность K1 и переходы через R4, R5 и R6.
+%   \item Снова запустить R2 и повторить проверку после восстановления
+%     соседств OSPF. В трассировке снова появится R2.
+% \end{enumerate}
+
+% На R1 смену следующего узла можно также проверить командой
+% \texttt{show ip route 192.168.24.0}.
+
 \clearpage
-\subsection{Порядок демонстрации}
+\unnumberedsection{Заключение}
 
-\begin{enumerate}
-  \item Открыть меню \texttt{File}, выбрать \texttt{Import portable project}
-    и указать файл \path{Lab3.gns3project}. Запустить все узлы.
-  \item На R1 и R3 выполнить \texttt{show ip ospf neighbor}. На R1
-    вывести \texttt{show ip route 192.168.24.0}, на R3 ---
-    \texttt{show ip route 192.168.22.0}. На S1 выполнить
-    \texttt{ping 192.168.24.2 -c 5} и \texttt{trace 192.168.24.2}.
-  \item Остановить R5 командой \texttt{Stop} из контекстного меню
-    узла. Повторить \texttt{ping} и показать, что путь идёт через R2.
-  \item Запустить R5 и дождаться двух соседств \texttt{FULL} на нём.
-    Остановить R2, проверить смену маршрутов и повторить \texttt{ping}
-    и \texttt{trace} с S1.
-  \item Запустить R2 и показать возврат маршрута через него.
-\end{enumerate}
+В ходе выполнения лабораторной работы построена сеть варианта~22 и
+разработан план адресации с пятью масками подсети. Выполнены проверки
+связности конечных и промежуточных узлов.
 
-\section{Заключение}
+После отключения резервной ветви сохранился путь через R2. При
+остановке R2 OSPF выбрал путь через R4, R5 и R6. После запуска R2
+восстановился маршрут с меньшей стоимостью. Смена пути подтверждена
+трассировкой, а доступность K1 после сходимости --- ответами на все
+пять запросов \texttt{ping}.
 
-В GNS3 реализована схема варианта~22 с шестью маршрутизаторами,
-одним коммутатором и шестью конечными узлами. В плане адресации
-использовано пять длин префикса. Проверки подтвердили доступность
-хостов и промежуточных узлов. Остановка R5 оставила доступным путь
-через R2, а остановка R2 вызвала автоматическое переключение на
-R4--R5--R6. После восстановления R2 снова был выбран
-маршрут с меньшей метрикой.
-
-\phantomsection
-\addcontentsline{toc}{section}{Список литературы}
-{\singlespacing\small
-\begin{thebibliography}{9}
-  \setlength{\itemsep}{0.25em}
-  \bibitem{rfc2328}
-    Moy J. \href{https://www.rfc-editor.org/rfc/rfc2328}{OSPF Version 2. RFC 2328.} 1998.
-  \bibitem{cisco-ospf}
-    Cisco. \href{https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html}{OSPF Commands. Cisco IOS IP Routing Command Reference}.
-  \bibitem{gns3-ios}
-    GNS3. \href{https://docs.gns3.com/docs/emulators/cisco-ios-images-for-dynamips}{Cisco IOS images for Dynamips}.
-\end{thebibliography}
-}
+% \phantomsection
+% \addcontentsline{toc}{section}{Список литературы}
+% {\singlespacing\small
+% \begin{thebibliography}{9}
+%   \setlength{\itemsep}{0.25em}
+%   \bibitem{rfc2328}
+%     Moy J. \href{https://www.rfc-editor.org/rfc/rfc2328}{OSPF Version 2. RFC 2328.} 1998.
+%   \bibitem{cisco-ospf}
+%     Cisco. \href{https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html}{OSPF Commands. Cisco IOS IP Routing Command Reference}.
+%   \bibitem{gns3-ios}
+%     GNS3. \href{https://docs.gns3.com/docs/emulators/cisco-ios-images-for-dynamips}{Cisco IOS images for Dynamips}.
+% \end{thebibliography}
+% }
 
 \end{document}
