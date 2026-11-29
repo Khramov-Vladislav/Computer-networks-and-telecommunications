@@ -14,3 +14,4 @@
 *.gns3.backup
 *_i[0-9]*_log.txt
 *_i[0-9]*_stdout.txt
+build/
