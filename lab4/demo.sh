@@ -22,9 +22,9 @@ client consume
 client wait 0 8 0
 
 client analyze
-client wait 4 0 4
+client wait 2 2 4
 client consume
-client wait 0 1 4
+client wait 0 3 4
 
 client analyze
-client wait 0 0 5
+client wait 0 2 5

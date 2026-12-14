@@ -9,3 +9,8 @@
 *.xdv
 *.bbl
 *.blg
+
+# Артефакты сборки
+/.gradle/
+/build/
+/target/

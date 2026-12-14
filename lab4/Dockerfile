@@ -1,7 +1,12 @@
-FROM python:3.12-slim
+FROM eclipse-temurin:21-jdk AS build
 
-RUN pip install --no-cache-dir pika==1.3.2
+WORKDIR /workspace
+COPY gradlew build.gradle settings.gradle ./
+COPY gradle ./gradle
+COPY src ./src
+RUN ./gradlew --no-daemon installDist
 
+FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY lab.py .
-ENTRYPOINT ["python", "-u", "lab.py"]
+COPY --from=build /workspace/build/install/lab4/ ./
+ENTRYPOINT ["/app/bin/lab4"]
